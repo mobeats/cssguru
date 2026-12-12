@@ -1,0 +1,6 @@
+name = "cssguru-analyze-design"
+main = "src/index.ts"
+compatibility_date = "2026-12-12"
+
+# Deploy only after local tests and after adding OPENAI_API_KEY as a Worker secret.
+# No routes or custom domains are configured: workers.dev is used for the test phase.
