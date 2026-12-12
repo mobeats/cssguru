@@ -7,11 +7,10 @@ const ALLOWED_ORIGINS = new Set([
   "https://www.cssguru.de",
 ]);
 
-const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
 const MAX_REQUEST_BYTES = 17_000_000;
 const MAX_IMAGE_DATA_URL_LENGTH = 16_800_000;
 
-function corsHeaders(origin: string | null): HeadersInit {
+function corsHeaders(origin: string | null): Record<string, string> {
   const headers: Record<string, string> = {
     "Access-Control-Allow-Headers": "content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -26,7 +25,7 @@ function corsHeaders(origin: string | null): HeadersInit {
 function jsonResponse(
   body: unknown,
   status: number,
-  cors: HeadersInit,
+  cors: Record<string, string>,
 ): Response {
   return new Response(JSON.stringify(body), {
     status,
