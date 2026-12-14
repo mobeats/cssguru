@@ -1,6 +1,6 @@
 # CSSGuru
 
-CSSGuru wandelt PNG-, JPG- und WEBP-Designs (max. 12 MB) in responsive HTML- und CSS-Seiten um. Vorschau und ZIP-Export erfolgen im Browser.
+CSSGuru ist eine Design-zu-Code-Anwendung: Ein PNG-, JPG- oder WEBP-Design wird hochgeladen, durch KI analysiert und in HTML, CSS und JavaScript umgesetzt. Das Ergebnis kann responsiv in der Vorschau geprüft und als ZIP exportiert werden.
 
 ## Architektur
 
