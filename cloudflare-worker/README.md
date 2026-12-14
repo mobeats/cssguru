@@ -1,15 +1,19 @@
-# CSSGuru analyze-design — Cloudflare Worker (test branch)
+# CSSGuru analyze-design — Cloudflare Worker
 
-This directory contains a first Cloudflare Workers port of the existing Supabase Edge Function.
+This directory contains the Cloudflare Worker used by CSSGuru for image analysis. The Worker is deployed separately at:
 
-## Safety
+`https://cssguru-analyze-design.mobeats.workers.dev`
 
-- This Worker is isolated in the `feature/cloudflare-worker` branch.
-- The production frontend still calls Supabase.
-- No Cloudflare deployment, DNS change, GitHub Pages change, or Supabase change is performed by committing these files.
-- The Worker has no custom domain or route configured; the first deployment should use its `workers.dev` URL.
+The frontend change in this branch sends image-analysis requests to that Worker. The production GitHub Pages site uses the code on `main`; it will switch to the Worker only after this pull request is merged and the Pages deployment completes.
 
-## Local setup
+## Supabase status and fallback
+
+- The existing Supabase Edge Function `analyze-design` is retained unchanged.
+- The frontend in this branch calls the Cloudflare Worker only.
+- There is **no automatic fallback** to Supabase if the Worker request fails. To return to Supabase, the frontend endpoint must be changed back manually.
+- Keep the Supabase function available until the Cloudflare integration has been verified in production.
+
+## Local development
 
 Requirements: Node.js 22+ and npm.
 
@@ -20,15 +24,15 @@ npm run typecheck
 npm run dev
 ```
 
-Set a local development secret in `.dev.vars` (never commit this file):
+For local development, create a `.dev.vars` file (this file is ignored by Git) containing:
 
 ```dotenv
 OPENAI_API_KEY=your_openai_api_key
 ```
 
-## First Cloudflare test deployment
+## Deploying the Worker
 
-After local type-checking and testing:
+The Worker is already deployed. To deploy a later code change:
 
 ```bash
 npx wrangler login
@@ -36,21 +40,19 @@ npx wrangler secret put OPENAI_API_KEY
 npx wrangler deploy
 ```
 
-The secret command prompts for the value. Do not put the key in `wrangler.toml`, source files, GitHub Actions variables exposed to logs, or the frontend.
-
-The resulting `workers.dev` endpoint is the test API. Keep the Supabase endpoint in the production frontend until the Worker has passed the same real-image tests.
+Wrangler prompts for the secret value. Never put the API key in source files, `wrangler.toml`, the frontend, or committed files.
 
 ## API contract
 
 - `OPTIONS`: CORS preflight.
-- `POST`: JSON body `{"image":"data:image/...;base64,..."}`.
-- Success: `files`, `assets`, `assetWarnings`, and `imageRegions`.
-- Errors: JSON object with an `error` string.
+- `POST`: JSON body containing an `image` data URL.
+- Success response: `files`, `assets`, `assetWarnings`, and `imageRegions`.
+- Error response: JSON object with an `error` string.
 
-Allowed browser origins are currently `https://cssguru.de` and `https://www.cssguru.de`.
+Allowed browser origins are `https://cssguru.de` and `https://www.cssguru.de`.
 
-## Important Free-plan test
+## Operational checks
 
-Cloudflare Workers Free allows 10 ms CPU time per invocation. Network waiting time for OpenAI and remote images does not count, but JSON parsing, Base64 conversion, and asset bundling do. Test with small and large screenshots and with generated external images. Watch Workers Logs for CPU-time and resource-limit errors before considering the frontend switch.
+The Worker calls the OpenAI API and may download and bundle image assets. A successful basic image request does not guarantee every image-heavy design will stay within the Cloudflare account's CPU and resource limits. After publishing, test representative small and large screenshots and designs containing external images. Check Cloudflare Workers Logs for CPU-time or resource-limit errors.
 
-The current implementation intentionally keeps the existing asset-bundling behavior for compatibility. If CPU usage exceeds the Free limit, optimize or simplify image bundling before migration.
+The OpenAI API key is stored as the Cloudflare Worker secret `OPENAI_API_KEY`. Keep it valid; if it expires or is revoked, update the Worker secret and verify an image-analysis request again.
