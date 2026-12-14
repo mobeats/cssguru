@@ -264,7 +264,7 @@ export default {
         },
         body: JSON.stringify({
           model: "gpt-4.1-mini",
-          max_tokens: 8000,
+          max_tokens: 16000,
           store: false,
           response_format: { type: "json_object" },
           messages: [{
@@ -287,9 +287,23 @@ export default {
       }
 
       const data = await openaiResponse.json() as {
-        choices?: Array<{ message?: { content?: string | null } }>;
+        choices?: Array<{
+          finish_reason?: string | null;
+          message?: { content?: string | null };
+        }>;
       };
-      const content = data.choices?.[0]?.message?.content;
+      const choice = data.choices?.[0];
+      const content = choice?.message?.content;
+      if (choice?.finish_reason === "length") {
+        return jsonResponse(
+          {
+            error: "Die KI-Antwort wurde wegen des Ausgabelimits abgeschnitten. Bitte erneut versuchen oder ein einfacheres Design verwenden.",
+            finish_reason: choice.finish_reason,
+          },
+          502,
+          cors,
+        );
+      }
       if (!content) {
         return jsonResponse({ error: "Leere KI-Antwort." }, 502, cors);
       }
